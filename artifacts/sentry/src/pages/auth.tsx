@@ -35,9 +35,12 @@ function AuthLayout({ children, headline }: { children: React.ReactNode; headlin
 
 export function SignInPage() {
   usePageMeta("Sign in", "Sign in to SENTRY and take control of your inbox.");
+  // A fixed local destination preserves Gmail setup across a new browser tab.
+  // Do not accept an arbitrary URL from query parameters here.
+  const gmailSetup = new URLSearchParams(window.location.search).get("gmail_setup") === "1";
   return (
     <AuthLayout headline="Take control of your inbox.">
-      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+      <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={gmailSetup ? `${basePath}/onboarding?gmail=browser` : undefined} />
     </AuthLayout>
   );
 }

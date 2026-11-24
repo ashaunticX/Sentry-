@@ -3,12 +3,13 @@ import { useLocation } from "wouter";
 import { useClerk } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetSession, getGetSessionQueryKey, useConnectGmail, useSkipGmailOnboarding } from "@workspace/api-client-react";
-import { AlertTriangle, ArrowRight, CheckCircle2, Eye, KeyRound, Loader2, LogOut, MailX, PenLine, RotateCw, ShieldCheck, Hand } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, Eye, KeyRound, Loader2, LogOut, MailX, PenLine, RotateCw, ShieldCheck, Hand } from "lucide-react";
 import { Wordmark, SkeletonBlock } from "@/components/sentry/bits";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/format";
 import { usePageMeta } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
+import { gmailBrowserSetupUrl, isEmbeddedWindow } from "@/lib/gmail-navigation";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -48,6 +49,8 @@ export default function OnboardingPage() {
   const setupMissing = !!s && !s.gmailConfigured;
   const busy = connect.isPending || skip.isPending || finishing;
   const connected = !!s?.gmailConnected;
+  const openInBrowser = isEmbeddedWindow();
+  const browserHandoff = new URLSearchParams(window.location.search).get("gmail") === "browser";
 
   const clearCallback = () => {
     setCallback(null);
@@ -55,6 +58,10 @@ export default function OnboardingPage() {
   };
 
   const handleConnect = () => {
+    if (isEmbeddedWindow()) {
+      setActionError("Open Gmail setup in a new browser tab to continue to Google.");
+      return;
+    }
     setActionError(null);
     connect.mutate(undefined, {
       onSuccess: (r) => window.location.assign(r.url),
@@ -178,10 +185,18 @@ export default function OnboardingPage() {
               {actionError && <InlineError message={actionError} onRetry={() => setActionError(null)} retryLabel="Dismiss" />}
 
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                {openInBrowser && !busy && !setupMissing ? (
+                  <Button size="lg" asChild>
+                    <a href={gmailBrowserSetupUrl()} target="_blank" rel="noopener noreferrer" data-testid="button-connect-gmail">
+                      <ExternalLink className="h-4 w-4 mr-2" /> Connect your Gmail
+                    </a>
+                  </Button>
+                ) : (
                 <Button size="lg" onClick={handleConnect} disabled={busy || setupMissing} data-testid="button-connect-gmail">
                   {connect.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <KeyRound className="h-4 w-4 mr-2" />}
                   {connect.isPending ? "Opening Google" : failure || claimedButMissing ? "Try connecting again" : "Connect your Gmail"}
                 </Button>
+                )}
                 {s.gmailOnboardingCompleted ? (
                   <Button size="lg" variant="outline" onClick={goDashboard} disabled={busy} data-testid="button-continue-dashboard">
                     {finishing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Continue to dashboard
@@ -192,6 +207,15 @@ export default function OnboardingPage() {
                   </Button>
                 )}
               </div>
+              {openInBrowser ? (
+                <p className="mt-3 text-[12px] text-muted-foreground max-w-md" data-testid="text-gmail-browser-handoff">
+                  Google sign-in cannot run inside this embedded preview. Open the new browser tab, sign in to SENTRY if asked, then connect Gmail there.
+                </p>
+              ) : browserHandoff ? (
+                <p className="mt-3 text-[12px] text-signal max-w-md" role="status" data-testid="text-gmail-browser-ready">
+                  You are now outside the embedded preview. Choose Connect your Gmail to continue securely to Google in this tab.
+                </p>
+              ) : null}
               <p className="text-[12px] text-muted-foreground mt-3 max-w-md">You can connect or disconnect any time from Settings.</p>
             </section>
 

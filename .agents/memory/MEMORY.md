@@ -1,0 +1,2 @@
+- [Gmail OAuth browser context](gmail-oauth-browser-context.md) — initiate consent in the same top-level tab that receives the callback; iframe cookie context matters.
+- [SENTRY visual direction](sentry-visual-direction.md) — the user wants cleaner fonts, no blue, and a light-green theme rather than the earlier blue/navy direction.

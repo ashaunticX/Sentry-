@@ -21,6 +21,12 @@ If Google consent is canceled, fails, or expires during signup, SENTRY returns t
 
 The development preview and published app have different origins. Register the appropriate callback for each, and configure `GOOGLE_REDIRECT_URI` for the environment in which you are connecting.
 
+### Connecting from an embedded preview
+
+Google consent must run in a regular browser tab, not inside an iframe. In an embedded preview, SENTRY's Connect Gmail control opens SENTRY onboarding in a new tab first. Sign in there if necessary, then choose Connect your Gmail. The authorization request and state cookie are created in that top-level tab, where the Google callback returns. This avoids mixing preview-frame cookies with top-level OAuth cookies. Standalone app visitors continue directly to Google in their current tab.
+
+This browser-context correction does not bypass Google's consent screen, verification requirements, test-user restrictions, or Workspace administrator policies. A Google-hosted 403 needs its exact domain/path and any specific OAuth error code to diagnose; do not assume a generic “access to this document” message means the app has failed verification.
+
 Before making this available publicly, complete Google's OAuth verification requirements for Gmail scopes, including any applicable security assessment. A testing-mode consent screen is not production approval.
 
 ## Permissions and safety

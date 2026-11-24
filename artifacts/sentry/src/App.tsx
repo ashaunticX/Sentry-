@@ -164,7 +164,7 @@ function OnboardingRoute() {
           <OnboardingPage />
         </WorkspaceProvider>
       </Show>
-      <Show when="signed-out"><Redirect to="/" /></Show>
+      <Show when="signed-out"><Redirect to="/sign-in?gmail_setup=1" /></Show>
     </>
   );
 }

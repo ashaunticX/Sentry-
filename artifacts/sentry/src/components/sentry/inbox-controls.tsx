@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useConnectGmail, useDisconnectGmail, useProcessInbox, type ProcessingResult, type Session } from "@workspace/api-client-react";
-import { AlertTriangle, CheckCircle2, KeyRound, Link2, Loader2, Mail, RefreshCcw, ScanLine, Unplug } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, KeyRound, Link2, Loader2, Mail, RefreshCcw, ScanLine, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/lib/workspace";
 import { errorMessage, relative } from "@/lib/format";
 import { useRefreshInbox } from "@/hooks/use-sentry-data";
+import { gmailBrowserSetupUrl, isEmbeddedWindow } from "@/lib/gmail-navigation";
 
 const REQUIRED_ENV = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "TOKEN_ENCRYPTION_KEY"];
 
@@ -36,16 +37,21 @@ export function SetupNotice({ session }: { session: Session }) {
 }
 
 export function GmailConnection({ session, compact = false }: { session: Session | undefined; compact?: boolean }) {
-  const { requireAuth } = useWorkspace();
+  const { requireAuth, mode } = useWorkspace();
   const { toast } = useToast();
   const refresh = useRefreshInbox();
   const connect = useConnectGmail();
   const disconnect = useDisconnectGmail();
   const [confirm, setConfirm] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
+  const openInBrowser = mode === "live" && isEmbeddedWindow();
 
   const onConnect = () => {
     if (!requireAuth("Connect Gmail")) return;
+    if (isEmbeddedWindow()) {
+      setConnectError("Open Gmail setup in a new browser tab to continue to Google.");
+      return;
+    }
     setConnectError(null);
     connect.mutate(undefined, {
       onSuccess: (r) => { window.location.href = r.url; },
@@ -72,12 +78,23 @@ export function GmailConnection({ session, compact = false }: { session: Session
         </div>
         {connected ? (
           <Button size="sm" variant="outline" onClick={() => setConfirm(true)} data-testid="button-disconnect-gmail"><Unplug className="h-3.5 w-3.5 mr-1.5" />Disconnect</Button>
+        ) : openInBrowser && session?.gmailConfigured !== false ? (
+          <Button size="sm" asChild>
+            <a href={gmailBrowserSetupUrl()} target="_blank" rel="noopener noreferrer" data-testid="button-connect-gmail">
+              <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Connect Gmail
+            </a>
+          </Button>
         ) : (
-          <Button size="sm" onClick={onConnect} disabled={connect.isPending} data-testid="button-connect-gmail">
+          <Button size="sm" onClick={onConnect} disabled={connect.isPending || session?.gmailConfigured === false} data-testid="button-connect-gmail">
             {connect.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Link2 className="h-3.5 w-3.5 mr-1.5" />}Connect Gmail
           </Button>
         )}
       </div>
+      {openInBrowser && !connected && (
+        <p className="mt-3 text-[12px] text-muted-foreground" data-testid="text-gmail-browser-handoff">
+          Gmail setup opens in a new browser tab. Google sign-in cannot run inside this embedded preview. You may need to sign in to SENTRY again.
+        </p>
+      )}
       {connectError && (
         <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/[0.07] p-3 text-[12.5px]" data-testid="text-connect-error">
           <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-px" />
