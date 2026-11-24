@@ -1,0 +1,1 @@
+ALTER TABLE "sentry_drafts" ADD COLUMN "gmail_create_attempted_at" timestamp with time zone;

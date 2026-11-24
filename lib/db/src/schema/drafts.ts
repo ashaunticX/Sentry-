@@ -13,6 +13,7 @@ export const draftsTable = pgTable("sentry_drafts", {
   tone: text("tone").notNull(),
   status: text("status").notNull().default("local"),
   gmailDraftId: text("gmail_draft_id"),
+  gmailCreateAttemptedAt: timestamp("gmail_create_attempted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [

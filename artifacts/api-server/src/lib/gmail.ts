@@ -144,7 +144,8 @@ export function parseMessage(message: gmail_v1.Schema$Message) {
   };
 }
 
-export function rawReply(email: { senderEmail: string; subject: string; messageHeaderId: string }, content: string) {
+export function rawReply(email: { senderEmail: string; subject: string; messageHeaderId: string }, content: string, draftIdentity?: string) {
+  if (draftIdentity && !/^[a-f0-9]{64}$/.test(draftIdentity)) throw new AppError(400, "Invalid application draft identity.");
   const recipient = email.senderEmail.replace(/[\r\n]/g, "");
   if (!/^[^<>\s@]+@[^<>\s@]+$/.test(recipient)) throw new AppError(400, "The original sender does not have a valid reply address.");
   const subject = `=?UTF-8?B?${Buffer.from(/^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`).toString("base64")}?=`;
@@ -152,6 +153,7 @@ export function rawReply(email: { senderEmail: string; subject: string; messageH
   const lines = [
     `To: ${recipient}`, `Subject: ${subject}`, "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64",
+    ...(draftIdentity ? [`Message-ID: <${draftIdentity}@drafts.sentry.invalid>`, `X-Sentry-Draft-ID: ${draftIdentity}`] : []),
     ...(headerId ? [`In-Reply-To: ${headerId}`, `References: ${headerId}`] : []),
     "", Buffer.from(content.replace(/\r?\n/g, "\r\n")).toString("base64").match(/.{1,76}/g)?.join("\r\n") || "",
   ];

@@ -2,3 +2,4 @@
 - [SENTRY visual direction](sentry-visual-direction.md) — the user wants cleaner fonts, no blue, and a light-green theme rather than the earlier blue/navy direction.
 - [Gmail callback environments](gmail-callback-environments.md) — a valid-looking saved callback can target the wrong environment; Google registration is a separate check.
 - [Google Cloud sign-in continuity](google-cloud-sign-in-continuity.md) — collect account-selection decisions before handoff; browser sign-in may be lost across clarification turns.
+- [Gmail ambiguous save recovery](gmail-draft-recovery.md) — reconcile uncertain creates by stable metadata; an empty lookup must never authorize a duplicate create.

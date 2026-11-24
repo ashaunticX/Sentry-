@@ -15,6 +15,13 @@
       "when": 1795507841289,
       "tag": "0001_mean_anita_blake",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795536912615,
+      "tag": "0002_gmail_draft_recovery",
+      "breakpoints": true
     }
   ]
 }

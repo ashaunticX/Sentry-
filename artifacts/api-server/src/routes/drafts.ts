@@ -8,7 +8,8 @@ import {
 } from "@workspace/api-zod";
 import { replyFor } from "../lib/ai";
 import { preferences } from "../lib/preferences";
-import { gmailFor, rawReply } from "../lib/gmail";
+import { gmailFor } from "../lib/gmail";
+import { saveGmailDraft } from "../lib/gmail-draft-save";
 import { withUserLock } from "../lib/lock";
 import { AppError } from "../lib/errors";
 
@@ -64,15 +65,20 @@ router.post("/drafts/:id/gmail", async (req, res): Promise<void> => {
     const [email] = await db.select().from(emailsTable).where(and(eq(emailsTable.id, local.emailId), eq(emailsTable.userId, req.userId)));
     if (!email) throw new AppError(404, "Original email not found.");
     const gmail = await gmailFor(req.userId);
-    const message = { raw: rawReply(email, local.content), threadId: email.gmailThreadId };
-    // There is intentionally no messages.send or drafts.send API anywhere in SENTRY.
-    const { data } = local.gmailDraftId
-      ? await gmail.users.drafts.update({ userId: "me", id: local.gmailDraftId, requestBody: { message } })
-      : await gmail.users.drafts.create({ userId: "me", requestBody: { message } });
-    if (!data.id) throw new AppError(502, "Gmail did not confirm the draft was saved. Check Gmail before retrying.");
-    const [saved] = await db.update(draftsTable).set({ gmailDraftId: data.id, status: "saved_to_gmail", updatedAt: new Date() })
-      .where(and(eq(draftsTable.id, id), eq(draftsTable.userId, req.userId))).returning();
-    return saved!;
+    return saveGmailDraft({
+      local, email, gmail: gmail.users.drafts,
+      persistAttempt: async () => {
+        const saved = await db.update(draftsTable).set({ gmailCreateAttemptedAt: new Date() })
+          .where(and(eq(draftsTable.id, id), eq(draftsTable.userId, req.userId))).returning({ id: draftsTable.id });
+        if (!saved.length) throw new AppError(404, "Draft not found.");
+      },
+      persistSaved: async (gmailDraftId) => {
+        const [saved] = await db.update(draftsTable).set({ gmailDraftId, status: "saved_to_gmail", updatedAt: new Date() })
+          .where(and(eq(draftsTable.id, id), eq(draftsTable.userId, req.userId))).returning();
+        if (!saved) throw new AppError(404, "Draft not found.");
+        return saved;
+      },
+    });
   });
   res.json(SaveGmailDraftResponse.parse(serialize(draft)));
 });
