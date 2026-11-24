@@ -1,0 +1,394 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /session:
+    get:
+      operationId: getSession
+      responses:
+        "200":
+          description: Current session and service readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      responses:
+        "200":
+          description: Inbox totals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dashboard" }
+  /emails:
+    get:
+      operationId: listEmails
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [recent, priority, oldest] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: requiresReply, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Processed emails
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailPage" }
+  /emails/{id}:
+    get:
+      operationId: getEmail
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Email analysis
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Email" }
+  /emails/{id}/reply:
+    post:
+      operationId: generateReply
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplyInput" }
+      responses:
+        "200":
+          description: Saved AI reply draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+  /drafts:
+    get:
+      operationId: listDrafts
+      responses:
+        "200":
+          description: Local drafts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Draft" } }
+  /drafts/{id}:
+    patch:
+      operationId: updateDraft
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftInput" }
+      responses:
+        "200":
+          description: Updated draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+    delete:
+      operationId: deleteDraft
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Local draft removed only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /drafts/{id}/gmail:
+    post:
+      operationId: saveGmailDraft
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Created or updated Gmail draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Draft" }
+  /gmail/connect:
+    post:
+      operationId: connectGmail
+      responses:
+        "200":
+          description: Google authorization URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
+  /gmail/onboarding/skip:
+    post:
+      operationId: skipGmailOnboarding
+      responses:
+        "200":
+          description: Remembered this user's choice to connect Gmail later
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /gmail/callback:
+    get:
+      operationId: gmailCallback
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Return to settings }
+  /gmail/disconnect:
+    post:
+      operationId: disconnectGmail
+      responses:
+        "200":
+          description: Disconnected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /gmail/process:
+    post:
+      operationId: processInbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProcessingInput" }
+      responses:
+        "200":
+          description: Batch processing outcome
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProcessingResult" }
+  /analytics:
+    get:
+      operationId: getAnalytics
+      parameters:
+        - { name: days, in: query, schema: { type: integer, enum: [7, 30, 90] } }
+      responses:
+        "200":
+          description: Real inbox analytics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Analytics" }
+  /settings:
+    get:
+      operationId: getSettings
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+    patch:
+      operationId: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200":
+          description: Saved preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+  /privacy/analysis:
+    delete:
+      operationId: deleteAnalysis
+      responses:
+        "200":
+          description: Deleted local email data and local drafts, Gmail untouched
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /privacy/account:
+    delete:
+      operationId: deleteAccount
+      responses:
+        "200":
+          description: Deleted account and local data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    Session:
+      type: object
+      required: [authenticated, name, email, gmailConnected, gmailEmail, gmailConfigured, aiConfigured, missingConfiguration, gmailOnboardingCompleted]
+      properties:
+        authenticated: { type: boolean }
+        name: { type: string }
+        email: { type: string }
+        gmailConnected: { type: boolean }
+        gmailOnboardingCompleted: { type: boolean }
+        gmailEmail: { type: ["string", "null"] }
+        gmailConfigured: { type: boolean }
+        aiConfigured: { type: boolean }
+        missingConfiguration: { type: array, items: { type: string } }
+    Email:
+      type: object
+      required: [id, sender, senderEmail, recipient, subject, body, snippet, receivedAt, category, priorityScore, urgencyLevel, summary, keyPoints, importantDates, requiresReply, recommendedAction, replyReasoning, processedAt, isUnread, attachments]
+      properties:
+        id: { type: integer }
+        sender: { type: string }
+        senderEmail: { type: string }
+        recipient: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        snippet: { type: string }
+        receivedAt: { type: string }
+        category: { $ref: "#/components/schemas/Category" }
+        priorityScore: { type: integer, minimum: 0, maximum: 100 }
+        urgencyLevel: { type: string }
+        summary: { type: string }
+        keyPoints: { type: array, items: { type: string } }
+        importantDates: { type: array, items: { type: string } }
+        requiresReply: { type: boolean }
+        recommendedAction: { type: string }
+        replyReasoning: { type: string }
+        processedAt: { type: string }
+        isUnread: { type: boolean }
+        attachments: { type: array, items: { $ref: "#/components/schemas/Attachment" } }
+    Attachment:
+      type: object
+      required: [filename, mimeType, size]
+      properties:
+        filename: { type: string }
+        mimeType: { type: string }
+        size: { type: integer }
+    Category:
+      type: string
+      enum: [Urgent, Important, Normal, Low Priority, Promotional]
+    CategoryCount:
+      type: object
+      required: [category, count]
+      properties:
+        category: { $ref: "#/components/schemas/Category" }
+        count: { type: integer }
+    EmailPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Email" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    Dashboard:
+      type: object
+      required: [totalProcessed, urgentCount, requiresReplyCount, draftsCount, distribution, recentEmails, lastProcessedAt]
+      properties:
+        totalProcessed: { type: integer }
+        urgentCount: { type: integer }
+        requiresReplyCount: { type: integer }
+        draftsCount: { type: integer }
+        distribution: { type: array, items: { $ref: "#/components/schemas/CategoryCount" } }
+        recentEmails: { type: array, items: { $ref: "#/components/schemas/Email" } }
+        lastProcessedAt: { type: ["string", "null"] }
+    Draft:
+      type: object
+      required: [id, emailId, subject, recipient, content, tone, status, gmailDraftId, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        emailId: { type: integer }
+        subject: { type: string }
+        recipient: { type: string }
+        content: { type: string }
+        tone: { $ref: "#/components/schemas/Tone" }
+        status: { type: string, enum: [local, saved_to_gmail, edited] }
+        gmailDraftId: { type: ["string", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    Tone:
+      type: string
+      enum: [Professional, Friendly, Concise]
+    ReplyInput:
+      type: object
+      required: [tone]
+      properties:
+        tone: { $ref: "#/components/schemas/Tone" }
+    DraftInput:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, minLength: 1, maxLength: 30000 }
+    ProcessingInput:
+      type: object
+      properties:
+        pageToken: { type: string }
+    ProcessingResult:
+      type: object
+      required: [processed, skipped, failed, nextPageToken, message]
+      properties:
+        processed: { type: integer }
+        skipped: { type: integer }
+        failed: { type: integer }
+        nextPageToken: { type: ["string", "null"] }
+        message: { type: string }
+    Settings:
+      type: object
+      required: [name, defaultTone, summaryLength, prioritySensitivity, batchLimit, automaticProcessing, theme, model]
+      properties:
+        name: { type: string, maxLength: 100 }
+        defaultTone: { $ref: "#/components/schemas/Tone" }
+        summaryLength: { type: string, enum: [short, balanced, detailed] }
+        prioritySensitivity: { type: string, enum: [low, balanced, high] }
+        batchLimit: { type: integer, minimum: 1, maximum: 50 }
+        automaticProcessing: { type: boolean }
+        theme: { type: string, enum: [dark, light] }
+        model: { type: string, enum: [gpt-5.4-mini, gpt-5.6-terra] }
+    ActivityPoint:
+      type: object
+      required: [date, processed, urgent, drafts]
+      properties:
+        date: { type: string }
+        processed: { type: integer }
+        urgent: { type: integer }
+        drafts: { type: integer }
+    Analytics:
+      type: object
+      required: [days, totalProcessed, urgentCount, requiresReplyCount, draftsCount, distribution, activity]
+      properties:
+        days: { type: integer }
+        totalProcessed: { type: integer }
+        urgentCount: { type: integer }
+        requiresReplyCount: { type: integer }
+        draftsCount: { type: integer }
+        distribution: { type: array, items: { $ref: "#/components/schemas/CategoryCount" } }
+        activity: { type: array, items: { $ref: "#/components/schemas/ActivityPoint" } }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

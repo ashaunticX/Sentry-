@@ -1,0 +1,1 @@
+ALTER TABLE "sentry_users" ADD COLUMN "gmail_onboarding_completed" boolean DEFAULT false NOT NULL;
