@@ -10,21 +10,10 @@ import { errorMessage } from "@/lib/format";
 import { usePageMeta } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { gmailBrowserSetupUrl, isEmbeddedWindow } from "@/lib/gmail-navigation";
+import { GmailSetupDetails } from "@/components/sentry/inbox-controls";
+import { GMAIL_CALLBACK_FAILURES, readGmailCallbackStatus } from "@/lib/gmail-callback";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-type CallbackStatus = "connected" | "denied" | "failed" | "expired" | null;
-
-function readStatus(): CallbackStatus {
-  const v = new URLSearchParams(window.location.search).get("gmail");
-  return v === "connected" || v === "denied" || v === "failed" || v === "expired" ? v : null;
-}
-
-const CALLBACK_COPY: Record<Exclude<CallbackStatus, null | "connected">, { title: string; body: string }> = {
-  denied: { title: "Gmail access was not granted", body: "You declined or closed the Google permission screen. Nothing was connected. You can try again when you are ready, or continue without Gmail." },
-  failed: { title: "The connection did not complete", body: "Google returned an error before SENTRY could finish connecting. No access was saved. Please try again." },
-  expired: { title: "That connection link expired", body: "The approval took too long or was opened twice. Start a fresh connection to continue." },
-};
 
 const PROMISES = [
   { icon: Eye, tone: "text-primary bg-primary/10", title: "Reads to rank and summarize", body: "SENTRY reads messages only when you press Process on the dashboard." },
@@ -37,7 +26,7 @@ export default function OnboardingPage() {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { signOut } = useClerk();
-  const [callback, setCallback] = useState<CallbackStatus>(() => readStatus());
+  const [callback, setCallback] = useState(() => readGmailCallbackStatus());
   const [actionError, setActionError] = useState<string | null>(null);
   const [finishing, setFinishing] = useState(false);
 
@@ -92,7 +81,7 @@ export default function OnboardingPage() {
 
   const handleSignOut = () => { void signOut({ redirectUrl: basePath || "/" }); };
 
-  const failure = callback && callback !== "connected" ? CALLBACK_COPY[callback] : null;
+  const failure = callback && callback !== "connected" ? GMAIL_CALLBACK_FAILURES[callback] : null;
   const claimedButMissing = callback === "connected" && s && !connected;
 
   return (
@@ -180,6 +169,7 @@ export default function OnboardingPage() {
                 <div className="mt-6 rounded-xl border border-border bg-muted/60 p-4 text-sm" data-testid="status-setup-missing">
                   <div className="font-medium">Gmail connection is not available right now</div>
                   <p className="text-[13px] text-muted-foreground mt-1">This service has not been fully set up yet. Please contact the workspace owner, or continue and connect later.</p>
+                  <GmailSetupDetails session={s} />
                 </div>
               )}
               {actionError && <InlineError message={actionError} onRetry={() => setActionError(null)} retryLabel="Dismiss" />}

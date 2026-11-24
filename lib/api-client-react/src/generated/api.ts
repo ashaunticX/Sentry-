@@ -32,6 +32,7 @@ import type {
   DraftInput,
   Email,
   EmailPage,
+  ErrorResponse,
   GetAnalyticsParams,
   GmailCallbackParams,
   HealthStatus,
@@ -880,7 +881,7 @@ export const connectGmail = async ( options?: Parameters<typeof customFetch>[1])
 
 export const getConnectGmailMutationKey = () => ['connectGmail'] as const;
 
-export const getConnectGmailMutationOptions = <TError = ErrorType<unknown>,
+export const getConnectGmailMutationOptions = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectGmail>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof connectGmail>>, TError,void, TContext> => {
 
@@ -909,10 +910,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConnectGmailMutationResult = NonNullable<Awaited<ReturnType<typeof connectGmail>>>
 
-    export type ConnectGmailMutationError = ErrorType<unknown>
+    export type ConnectGmailMutationError = ErrorType<ErrorResponse>
 
 
-    export const useConnectGmail = <TError = ErrorType<unknown>,
+    export const useConnectGmail = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectGmail>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof connectGmail>>,

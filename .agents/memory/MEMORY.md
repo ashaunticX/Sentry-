@@ -1,2 +1,3 @@
 - [Gmail OAuth browser context](gmail-oauth-browser-context.md) — initiate consent in the same top-level tab that receives the callback; iframe cookie context matters.
 - [SENTRY visual direction](sentry-visual-direction.md) — the user wants cleaner fonts, no blue, and a light-green theme rather than the earlier blue/navy direction.
+- [Gmail callback environments](gmail-callback-environments.md) — a valid-looking saved callback can target the wrong environment; Google registration is a separate check.

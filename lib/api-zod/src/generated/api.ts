@@ -16,6 +16,8 @@ export const GetSessionResponse = zod.object({
   "gmailOnboardingCompleted": zod.boolean(),
   "gmailEmail": zod.string().nullable(),
   "gmailConfigured": zod.boolean(),
+  "gmailConfigurationIssues": zod.array(zod.string()).optional(),
+  "gmailExpectedRedirectUri": zod.string().nullish(),
   "aiConfigured": zod.boolean(),
   "missingConfiguration": zod.array(zod.string())
 })
@@ -253,7 +255,8 @@ export const SkipGmailOnboardingResponse = zod.object({
 
 export const GmailCallbackQueryParams = zod.object({
   "code": zod.coerce.string().optional(),
-  "state": zod.coerce.string().optional()
+  "state": zod.coerce.string().optional(),
+  "error": zod.coerce.string().optional()
 })
 
 export const GmailCallbackResponse = zod.void()

@@ -5,6 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ErrorResponse {
+  error: string;
+}
+
 export interface Message {
   message: string;
 }
@@ -18,6 +22,9 @@ export interface Session {
   /** @nullable */
   gmailEmail: string | null;
   gmailConfigured: boolean;
+  gmailConfigurationIssues?: string[];
+  /** @nullable */
+  gmailExpectedRedirectUri?: string | null;
   aiConfigured: boolean;
   missingConfiguration: string[];
 }
@@ -244,6 +251,7 @@ export type ConnectGmail200 = {
 export type GmailCallbackParams = {
 code?: string;
 state?: string;
+error?: string;
 };
 
 export type GetAnalyticsParams = {

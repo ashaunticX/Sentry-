@@ -8,6 +8,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { errorMessage, relative } from "@/lib/format";
 import { useRefreshInbox } from "@/hooks/use-sentry-data";
 import { gmailBrowserSetupUrl, isEmbeddedWindow } from "@/lib/gmail-navigation";
+import { GMAIL_CALLBACK_FAILURES, readGmailCallbackStatus } from "@/lib/gmail-callback";
 
 const REQUIRED_ENV = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "TOKEN_ENCRYPTION_KEY"];
 
@@ -23,16 +24,37 @@ export function SetupNotice({ session }: { session: Session }) {
           <p className="text-[13px] text-muted-foreground mt-1">
             {!session.gmailConfigured && "Google OAuth is not configured for this deployment. "}
             {!session.aiConfigured && "The AI analysis service is not configured. "}
-            Add the following values to the project Secrets, then restart the app.
+            The app owner needs to correct the missing or invalid settings below, then restart the app. Google Cloud must register the exact callback for this SENTRY address.
           </p>
           <div className="flex flex-wrap gap-1.5 mt-3">
             {missing.map((m) => (
               <code key={m} className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[11.5px]" data-testid={`text-missing-${m}`}>{m}</code>
             ))}
           </div>
+          <GmailSetupDetails session={session} />
         </div>
       </div>
     </div>
+  );
+}
+
+export function GmailSetupDetails({ session }: { session: Session }) {
+  if (!session.gmailConfigurationIssues?.length) return null;
+  return (
+    <details className="mt-3 text-[12px]" data-testid="details-gmail-setup">
+      <summary className="cursor-pointer font-medium">App owner setup details</summary>
+      <ul className="mt-2 list-disc pl-4 space-y-2 text-muted-foreground">
+        {session.gmailConfigurationIssues.map((issue) => <li key={issue}>{issue}</li>)}
+      </ul>
+      {session.gmailExpectedRedirectUri && (
+        <div className="mt-3">
+          <p className="font-medium">Expected Authorized redirect URI for this address</p>
+          <code className="mt-1 block break-all rounded-md border border-border bg-muted p-2 select-all" data-testid="text-expected-gmail-callback">{session.gmailExpectedRedirectUri}</code>
+          <p className="mt-2 text-muted-foreground">Google Cloud → Google Auth Platform → Clients → your Web application client → Authorized redirect URIs. Use the same URL in this environment's redirect setting. Client ID and client secret must belong to that same client.</p>
+          <p className="mt-2 text-muted-foreground">A valid callback does not establish public approval. An external audience, Google verification for Gmail access, and a published app must be confirmed separately.</p>
+        </div>
+      )}
+    </details>
   );
 }
 
@@ -45,6 +67,8 @@ export function GmailConnection({ session, compact = false }: { session: Session
   const [confirm, setConfirm] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const openInBrowser = mode === "live" && isEmbeddedWindow();
+  const callback = mode === "live" ? readGmailCallbackStatus() : null;
+  const callbackFailure = callback && callback !== "connected" ? GMAIL_CALLBACK_FAILURES[callback] : null;
 
   const onConnect = () => {
     if (!requireAuth("Connect Gmail")) return;
@@ -90,6 +114,12 @@ export function GmailConnection({ session, compact = false }: { session: Session
           </Button>
         )}
       </div>
+      {callbackFailure && (
+        <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-[12.5px]" role="alert" data-testid="text-gmail-callback-error">
+          <p className="font-medium">{callbackFailure.title}</p>
+          <p className="mt-1 text-muted-foreground">{callbackFailure.body}</p>
+        </div>
+      )}
       {openInBrowser && !connected && (
         <p className="mt-3 text-[12px] text-muted-foreground" data-testid="text-gmail-browser-handoff">
           Gmail setup opens in a new browser tab. Google sign-in cannot run inside this embedded preview. You may need to sign in to SENTRY again.

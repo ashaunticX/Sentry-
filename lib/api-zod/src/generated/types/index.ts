@@ -18,6 +18,7 @@ export * from './draftInput';
 export * from './draftStatus';
 export * from './email';
 export * from './emailPage';
+export * from './errorResponse';
 export * from './getAnalyticsDays';
 export * from './getAnalyticsParams';
 export * from './gmailCallbackParams';

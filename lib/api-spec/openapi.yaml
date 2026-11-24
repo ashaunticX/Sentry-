@@ -130,6 +130,16 @@ paths:
                 required: [url]
                 properties:
                   url: { type: string }
+        "400":
+          description: The current callback address could not be determined
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          description: Missing or invalid Google OAuth configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /gmail/onboarding/skip:
     post:
       operationId: skipGmailOnboarding
@@ -145,8 +155,9 @@ paths:
       parameters:
         - { name: code, in: query, schema: { type: string } }
         - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
       responses:
-        "302": { description: Return to settings }
+        "302": { description: Return to onboarding or settings with an allowlisted connection status }
   /gmail/disconnect:
     post:
       operationId: disconnectGmail
@@ -236,6 +247,11 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
     Message:
       type: object
       required: [message]
@@ -252,6 +268,8 @@ components:
         gmailOnboardingCompleted: { type: boolean }
         gmailEmail: { type: ["string", "null"] }
         gmailConfigured: { type: boolean }
+        gmailConfigurationIssues: { type: array, items: { type: string } }
+        gmailExpectedRedirectUri: { type: ["string", "null"] }
         aiConfigured: { type: boolean }
         missingConfiguration: { type: array, items: { type: string } }
     Email:

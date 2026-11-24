@@ -5,6 +5,8 @@ import { db, gmailConnectionsTable, oauthStatesTable, usersTable } from "@worksp
 import { encrypt, decrypt, hash } from "./crypto";
 import { AppError } from "./errors";
 import { convert } from "html-to-text";
+import { configuredGmailRedirectUri, gmailConfigurationIssues } from "./gmail-configuration";
+import { GmailAuthorizationError } from "./gmail-oauth-errors";
 
 export const gmailScopes = [
   "https://www.googleapis.com/auth/gmail.readonly",
@@ -12,24 +14,19 @@ export const gmailScopes = [
 ];
 
 export function missingGmailConfiguration() {
-  const missing = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI", "TOKEN_ENCRYPTION_KEY"]
-    .filter((k) => !process.env[k]);
-  if (process.env.TOKEN_ENCRYPTION_KEY && Buffer.byteLength(process.env.TOKEN_ENCRYPTION_KEY) < 32) {
-    missing.push("TOKEN_ENCRYPTION_KEY (at least 32 characters)");
-  }
-  return missing;
+  return [...new Set(gmailConfigurationIssues().map((issue) => issue.message.split(" ")[0]!))];
 }
-function oauthClient() {
-  const missing = missingGmailConfiguration();
-  if (missing.length) throw new AppError(503, `Gmail setup required. Add ${missing.join(", ")} in project Secrets. Use /api/gmail/callback as the redirect path.`);
-  return new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, process.env.GOOGLE_REDIRECT_URI);
+function oauthClient(expectedRedirectUri?: string) {
+  const issues = gmailConfigurationIssues(undefined, expectedRedirectUri);
+  if (issues.length) throw new AppError(503, `Gmail connection setup needs attention. ${issues.map((issue) => issue.message).join(" ")}${expectedRedirectUri ? ` Expected callback: ${expectedRedirectUri}` : ""}`);
+  return new google.auth.OAuth2(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, configuredGmailRedirectUri());
 }
 export async function connectionFor(userId: string) {
   const [connection] = await db.select().from(gmailConnectionsTable).where(eq(gmailConnectionsTable.userId, userId));
   return connection;
 }
-export async function authorizationUrl(userId: string) {
-  const client = oauthClient();
+export async function authorizationUrl(userId: string, expectedRedirectUri?: string) {
+  const client = oauthClient(expectedRedirectUri);
   const state = randomBytes(32).toString("base64url");
   const verifier = await client.generateCodeVerifierAsync();
   await db.delete(oauthStatesTable).where(lt(oauthStatesTable.expiresAt, new Date()));
@@ -49,14 +46,14 @@ export async function completeAuthorization(userId: string, code: string, state:
     eq(oauthStatesTable.stateHash, hash(state)), eq(oauthStatesTable.userId, userId),
     gt(oauthStatesTable.expiresAt, new Date()),
   )).returning();
-  if (!entry) throw new AppError(400, "Gmail authorization expired or was already used. Connect Gmail again.");
+  if (!entry) throw new GmailAuthorizationError("expired", "Gmail authorization expired or was already used. Connect Gmail again.");
   const client = oauthClient();
   const { tokens } = await client.getToken({ code, codeVerifier: decrypt(entry.encryptedVerifier, userId) });
   const granted = new Set((tokens.scope || "").split(" "));
   if (!gmailScopes.every((s) => granted.has(s))) {
-    throw new AppError(400, "Gmail requires read and draft permissions. Please reconnect and allow both.");
+    throw new GmailAuthorizationError("permissions", "Gmail requires read and draft permissions. Please reconnect and allow both.");
   }
-  if (!tokens.access_token || !tokens.refresh_token) throw new AppError(400, "Google did not return offline access. Reconnect Gmail and approve access.");
+  if (!tokens.access_token || !tokens.refresh_token) throw new GmailAuthorizationError("permissions", "Google did not return offline access. Reconnect Gmail and approve access.");
   client.setCredentials(tokens);
   const gmail = google.gmail({ version: "v1", auth: client });
   const { data } = await gmail.users.getProfile({ userId: "me" });

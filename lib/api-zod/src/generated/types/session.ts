@@ -15,6 +15,9 @@ export interface Session {
   /** @nullable */
   gmailEmail: string | null;
   gmailConfigured: boolean;
+  gmailConfigurationIssues?: string[];
+  /** @nullable */
+  gmailExpectedRedirectUri?: string | null;
   aiConfigured: boolean;
   missingConfiguration: string[];
 }

@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import cookieParser from "cookie-parser";
-import { timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db, emailsTable, usersTable, oauthStatesTable } from "@workspace/db";
 import { ConnectGmailResponse, ProcessInboxBody, ProcessInboxResponse, GmailCallbackQueryParams, SkipGmailOnboardingResponse } from "@workspace/api-zod";
@@ -11,11 +10,15 @@ import { AppError } from "../lib/errors";
 import { withUserLock } from "../lib/lock";
 import { analyzeEmail, aiConfigured } from "../lib/ai";
 import { preferences } from "../lib/preferences";
+import { expectedGmailCallback } from "../lib/gmail-configuration";
+import { gmailFailureReason, validGmailStateCookie } from "../lib/gmail-oauth-errors";
 
 const router: IRouter = Router();
 router.use(cookieParser());
 router.post("/gmail/connect", async (req, res): Promise<void> => {
-  const { state, url } = await authorizationUrl(req.userId);
+  const expectedCallback = expectedGmailCallback(req);
+  if (!expectedCallback) throw new AppError(400, "SENTRY could not determine the callback address. Open the app directly in a browser and try again.");
+  const { state, url } = await authorizationUrl(req.userId, expectedCallback);
   const [user] = await db.select({ completed: usersTable.gmailOnboardingCompleted }).from(usersTable).where(eq(usersTable.id, req.userId));
   res.cookie("sentry_oauth_return", user?.completed ? "settings" : "onboarding", {
     httpOnly: true, secure: true, sameSite: "lax", maxAge: 10 * 60_000, path: "/api/gmail/callback",
@@ -35,21 +38,21 @@ router.get("/gmail/callback", async (req, res): Promise<void> => {
   const destination = req.cookies?.sentry_oauth_return === "settings" ? "/settings" : "/onboarding";
   res.clearCookie("sentry_oauth", { path: "/api/gmail/callback", secure: true, httpOnly: true, sameSite: "lax" });
   res.clearCookie("sentry_oauth_return", { path: "/api/gmail/callback", secure: true, httpOnly: true, sameSite: "lax" });
-  if (!q.state || typeof cookie !== "string" ||
-      cookie.length !== 64 || !timingSafeEqual(Buffer.from(cookie), Buffer.from(hash(q.state)))) {
+  if (!validGmailStateCookie(q.state, cookie)) {
     res.redirect(`${destination}?gmail=expired`); return;
   }
   if (req.query.error) {
     await db.delete(oauthStatesTable).where(and(eq(oauthStatesTable.stateHash, hash(q.state)), eq(oauthStatesTable.userId, req.userId)));
-    res.redirect(`${destination}?gmail=denied`); return;
+    res.redirect(`${destination}?gmail=${gmailFailureReason(req.query.error)}`); return;
   }
   if (!q.code) { res.redirect(`${destination}?gmail=failed`); return; }
   try {
     await withUserLock(req.userId, () => completeAuthorization(req.userId, q.code!, q.state!));
     res.redirect(`${destination}?gmail=connected`);
   } catch (error) {
-    req.log.warn({ type: error instanceof Error ? error.name : "UnknownError" }, "Gmail authorization did not complete");
-    res.redirect(`${destination}?gmail=failed`);
+    const reason = gmailFailureReason(error);
+    req.log.warn({ type: error instanceof Error ? error.name : "UnknownError", reason }, "Gmail authorization did not complete");
+    res.redirect(`${destination}?gmail=${reason}`);
   }
 });
 router.post("/gmail/disconnect", async (req, res): Promise<void> => {
