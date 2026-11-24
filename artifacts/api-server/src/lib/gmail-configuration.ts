@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { getClerkProxyHost } from "../middlewares/clerkProxyMiddleware";
+import { gmailRedirectUri } from "./gmail-config";
 
 export interface GmailConfigurationIssue {
   code: string;
@@ -8,7 +9,7 @@ export interface GmailConfigurationIssue {
 
 export function configuredGmailRedirectUri(env: NodeJS.ProcessEnv = process.env): string {
   return (env.NODE_ENV === "production" ? env.GOOGLE_REDIRECT_URI_PRODUCTION : env.GOOGLE_REDIRECT_URI_DEVELOPMENT)
-    ?? env.GOOGLE_REDIRECT_URI ?? "";
+    ?? gmailRedirectUri(env) ?? "";
 }
 
 /** Fixed messages only: never return configured credentials or the configured URL. */

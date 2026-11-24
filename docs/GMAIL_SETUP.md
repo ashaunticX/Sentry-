@@ -28,6 +28,8 @@ The development preview and published app have different origins. Register the a
 
 These callback addresses are not credentials; environment settings are appropriate. The environment-specific setting takes precedence over the legacy `GOOGLE_REDIRECT_URI` secret. An empty explicit setting fails closed rather than silently falling back. Never copy the development override into production. In production, the app rejects `.replit.dev` callbacks. Register both exact addresses on the same Google Web application client, or use separate credential pairs and clients scoped to each environment. Client ID, client secret and redirect URI must belong to the same client.
 
+Without an explicit development override, `NODE_ENV=development` on Replit uses `https://<REPLIT_DEV_DOMAIN>/api/gmail/callback` for both authorization and token exchange, instead of a potentially shared published callback. This hostname comes from platform configuration, never browser request headers. Register that exact callback in Google Cloud. Production and local development outside Replit retain their explicitly configured environment callback or legacy `GOOGLE_REDIRECT_URI`; production never substitutes a development callback.
+
 Before generating state or an authorization URL, the server checks credential formats, HTTPS, the exact callback path, unwanted query/fragment/credentials, and whether the configured callback matches the current public app address. Session readiness reports missing **or invalid** configuration. The optional **App owner setup details** show the expected current callback and fixed safe messages—not stored credential values or the configured incorrect URL.
 
 ### Diagnosing “this app sends invalid request”
@@ -88,3 +90,23 @@ AI processing uses the Replit-managed OpenAI integration. No builder-provided Op
 ## Verification status
 
 Local unit tests cover multipart parsing, inert HTML conversion, draft MIME construction, input bounds, schema ownership, callback validation, environment separation, safe diagnostic output, state-cookie tampering and safe Google failure categories. OpenAI classification and summarization were verified with a synthetic email. Real Google authorization, refresh, reading mail, AI processing of a live Gmail message, and Gmail draft writes require a configured Google OAuth application and an authorized account; they must not be described as verified before that live check. Google Cloud registration and public approval remain separate from local configuration validation.
+### Live test status: callback accepted; mailbox testing deferred
+
+With the user's explicit authorization for a dedicated test mailbox, a development-preview check confirmed:
+
+- The existing test user could sign in to SENTRY, but remained on Gmail onboarding. Account sign-in is not Gmail consent.
+- The session reported Gmail configured, Gmail disconnected, and onboarding incomplete. No saved Gmail connection existed for the authorized test mailbox.
+- Connect Gmail returned an authorization URL, but Google rejected the request with **Error 400: `redirect_uri_mismatch`** before sign-in or consent.
+- The development request used a published-domain callback rather than the development-preview callback.
+
+The development callback selection has since been corrected to use the explicit development callback or, without that override, the trusted preview hostname, keeping production's configured callback unchanged. The exact development origin plus `/api/gmail/callback` must remain registered under **Authorized redirect URIs** for the Google Web application OAuth client. Live testing still requires the dedicated mailbox to be an allowed test user when the Google consent screen is in testing mode, followed by successful Connect Gmail consent in the development app. This code fix is not evidence of successful Google consent.
+
+After the code correction, the generated development authorization request was confirmed to use the expected preview callback with offline access and PKCE. Google initially still returned `redirect_uri_mismatch`. After the user updated the Google OAuth client configuration, a fresh unauthenticated authorization request reached Google's sign-in page (HTTP 200), with neither `redirect_uri_mismatch` nor `invalid_client` reported. The application-generated client ID was also confirmed to match the client supplied by the user, without exposing configuration values.
+
+After integrating the newer configuration validation and consent-error handling, all 33 backend unit tests and the full workspace typecheck passed. Explicit environment overrides retain precedence, including empty overrides that intentionally fail validation, and validation and token exchange use the same callback resolver. The API and public demo startup checks are separate from mailbox access.
+
+The user elected to test the mailbox workflow after finalization. No saved connection existed for the authorized test mailbox at the final setup check, so the deferred live checks below must not be represented as completed.
+
+**Still unverified:** successful Google consent and token exchange, token refresh, unread-message analysis, and creating/updating one editable Gmail draft. No mailbox messages were accessed, sent, deleted, marked read, or relabeled; no Gmail draft was created.
+
+After connection succeeds, verify refresh using only the authorized test user's connection, compare the selected message's labels before and after processing, and confirm that editing and resaving the single test draft updates the same Gmail draft ID. Do not retry an ambiguous draft-creation failure without checking Gmail first. Leave the test draft in place rather than deleting it.
