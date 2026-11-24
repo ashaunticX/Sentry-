@@ -119,10 +119,10 @@ export function SkeletonBlock({ className }: { className?: string }) {
   return <div className={cn("rounded-xl bg-muted/70 animate-pulse", className)} />;
 }
 
-export function StatTile({ label, value, hint, icon, tone = "primary", delay = 0, testId }: { label: string; value: ReactNode; hint?: string; icon: ReactNode; tone?: "primary" | "danger" | "signal" | "warning"; delay?: number; testId: string }) {
+export function StatTile({ label, value, hint, icon, tone = "primary", delay = 0, testId, className }: { label: string; value: ReactNode; hint?: string; icon: ReactNode; tone?: "primary" | "danger" | "signal" | "warning"; delay?: number; testId: string; className?: string }) {
   const toneCls = { primary: "text-primary bg-primary/10", danger: "text-destructive bg-destructive/10", signal: "text-signal bg-signal/10", warning: "text-warning bg-warning/10" }[tone];
   return (
-    <div className="surface surface-hover p-4 md:p-5 rise" style={{ animationDelay: `${delay}ms` }}>
+    <div className={cn("surface surface-hover p-4 md:p-5 rise", className)} style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-center justify-between">
         <span className="mono-label">{label}</span>
         <span className={cn("grid h-7 w-7 place-items-center rounded-lg", toneCls)}>{icon}</span>
