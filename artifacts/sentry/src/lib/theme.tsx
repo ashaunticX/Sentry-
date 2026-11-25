@@ -4,7 +4,9 @@ export type Theme = "dark" | "light";
 const Ctx = createContext<{ theme: Theme; setTheme: (t: Theme) => void } | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => (localStorage.getItem("sentry-theme") === "light" ? "light" : "dark"));
+  const [theme, setThemeState] = useState<Theme>(() =>
+    localStorage.getItem("sentry-theme") === "dark" ? "dark" : "light",
+  );
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem("sentry-theme", theme);

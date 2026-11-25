@@ -1,17 +1,17 @@
-/* Overview dashboard only. Coral accent distinct from destructive red (0deg). */
-.dash { --coral: 8 86% 58%; --coral-ink: 6 72% 44%; --ember: 18 92% 56%; position: relative; }
-.dark .dash { --coral: 8 92% 66%; --coral-ink: 8 92% 72%; --ember: 20 95% 62%; }
+/* A warm chartreuse signal sits alongside the emergency red and amber states. */
+.dash { --coral: 78 48% 39%; --coral-ink: 148 42% 25%; --ember: 91 44% 38%; position: relative; }
+.dark .dash { --coral: 78 55% 64%; --coral-ink: 78 55% 64%; --ember: 91 44% 54%; }
 
 .dash-hero { position: relative; isolation: isolate; border-radius: 18px; padding: 1.25rem 1.25rem 0.25rem; margin-bottom: 1.25rem; overflow: hidden;
   background:
-    radial-gradient(28rem 14rem at 0% 0%, hsl(var(--coral) / 0.16), transparent 70%),
-    radial-gradient(26rem 14rem at 100% 0%, hsl(var(--primary) / 0.14), transparent 70%),
-    radial-gradient(20rem 10rem at 70% 120%, hsl(var(--signal) / 0.10), transparent 70%);
+    radial-gradient(28rem 14rem at 0% 0%, hsl(var(--coral) / 0.14), transparent 70%),
+    radial-gradient(26rem 14rem at 100% 0%, hsl(var(--primary) / 0.08), transparent 70%),
+    radial-gradient(20rem 10rem at 70% 120%, hsl(var(--signal) / 0.09), transparent 70%);
   border: 1px solid hsl(var(--coral) / 0.18); }
 @media (min-width: 768px) { .dash-hero { padding: 1.75rem 1.75rem 0.5rem; } }
 .dash-hero .mono-label { color: hsl(var(--coral-ink)); }
-.dash-hero h1 { background: linear-gradient(90deg, hsl(var(--foreground)) 55%, hsl(var(--coral-ink))); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.dash-hero-rule { height: 2px; margin: 0 -1.75rem; background: linear-gradient(90deg, hsl(var(--coral)), hsl(var(--primary)) 55%, hsl(var(--signal))); opacity: .7; }
+.dash-hero h1 { color: hsl(var(--foreground)); }
+.dash-hero-rule { height: 2px; margin: 0 -1.75rem; background: linear-gradient(90deg, hsl(var(--coral)), hsl(var(--primary)) 55%, hsl(var(--signal))); opacity: .55; }
 
 .dash-stat { position: relative; overflow: hidden; transition: border-color .2s ease, transform .2s ease; }
 .dash-stat::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: hsl(var(--tone)); opacity: .85; }
@@ -32,13 +32,13 @@
 .dash-focus-cta svg { transition: transform .2s ease; }
 .dash-focus:hover .dash-focus-cta svg { transform: translateX(3px); }
 
-.dash-panel-head { background: linear-gradient(90deg, hsl(var(--coral) / 0.07), hsl(var(--primary) / 0.05) 60%, transparent); }
+.dash-panel-head { background: linear-gradient(90deg, hsl(var(--coral) / 0.07), hsl(var(--primary) / 0.035) 60%, transparent); }
 .dash-dot { display: inline-block; height: 6px; width: 6px; border-radius: 999px; background: hsl(var(--coral)); margin-right: .5rem; vertical-align: middle; }
 .dash-mix { border-top: 2px solid hsl(var(--primary) / 0.5); }
 .dash-link:hover { color: hsl(var(--coral-ink)); }
 
-.dash-cta { background: hsl(var(--coral-ink)); color: hsl(0 0% 99%); }
-.dark .dash-cta { background: hsl(8 80% 56%); }
+.dash-cta { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.dark .dash-cta { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .dash-cta:hover { filter: brightness(1.07); }
 
 @media (prefers-reduced-motion: reduce) {

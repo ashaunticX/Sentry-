@@ -7,7 +7,7 @@ export const defaultPreferences = {
   prioritySensitivity: "balanced",
   batchLimit: 10,
   automaticProcessing: false,
-  theme: "dark",
+  theme: "light",
   model: "gpt-5.4-mini",
 } as const;
 

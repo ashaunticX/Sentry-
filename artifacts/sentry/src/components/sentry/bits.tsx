@@ -10,13 +10,13 @@ export function LogoMark({ className }: { className?: string }) {
     <svg viewBox="0 0 64 64" className={cn("h-7 w-7", className)} fill="none" aria-hidden>
       <defs>
         <linearGradient id="sentry-g" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#6366F1" />
-          <stop offset="1" stopColor="#22D3EE" />
+          <stop stopColor="#315f43" />
+          <stop offset="1" stopColor="#a8bd56" />
         </linearGradient>
       </defs>
       <path d="M32 8 L52 16.5 V31 C52 44 43 52 32 56 C21 52 12 44 12 31 V16.5 Z" stroke="url(#sentry-g)" strokeWidth="4" strokeLinejoin="round" />
       <path d="M22 27 L32 34 L42 27" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="32" cy="43" r="3" fill="#22D3EE" />
+      <circle cx="32" cy="43" r="3" fill="#a8bd56" />
     </svg>
   );
 }

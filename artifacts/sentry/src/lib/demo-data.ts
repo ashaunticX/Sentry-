@@ -151,7 +151,7 @@ export const DEMO_DASHBOARD: Dashboard = {
 
 export const DEMO_SETTINGS: Settings = {
   name: "Dana Whitcombe", defaultTone: "Professional", summaryLength: "balanced", prioritySensitivity: "balanced",
-  batchLimit: 20, automaticProcessing: false, theme: "dark", model: "gpt-5.4-mini",
+  batchLimit: 20, automaticProcessing: false, theme: "light", model: "gpt-5.4-mini",
 };
 
 export function demoAnalytics(days: number): Analytics {

@@ -56,7 +56,7 @@ const clerkAppearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "#6366F1",
+    colorPrimary: "#315f43",
     colorForeground: "hsl(var(--foreground))",
     colorMutedForeground: "hsl(var(--muted-foreground))",
     colorDanger: "#EF4444",
@@ -64,7 +64,7 @@ const clerkAppearance = {
     colorInput: "hsl(var(--background))",
     colorInputForeground: "hsl(var(--foreground))",
     colorNeutral: "hsl(var(--foreground))",
-    fontFamily: "'Geist', ui-sans-serif, system-ui, sans-serif",
+    fontFamily: "'Manrope', ui-sans-serif, system-ui, sans-serif",
     borderRadius: "0.625rem",
   },
   elements: {

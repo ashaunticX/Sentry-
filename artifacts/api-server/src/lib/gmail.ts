@@ -6,7 +6,8 @@ import { encrypt, decrypt, hash } from "./crypto";
 import { AppError } from "./errors";
 import { convert } from "html-to-text";
 import { configuredGmailRedirectUri, gmailConfigurationIssues } from "./gmail-configuration";
-import { GmailAuthorizationError } from "./gmail-oauth-errors";
+import { completeGmailAuthorization, type GmailAuthorizationDependencies, type GmailOAuthTokens } from "./gmail-authorization";
+import { GmailAuthorizationError, gmailFailureReason } from "./gmail-oauth-errors";
 
 export const gmailScopes = [
   "https://www.googleapis.com/auth/gmail.readonly",
@@ -42,34 +43,50 @@ export async function authorizationUrl(userId: string, expectedRedirectUri?: str
   }) };
 }
 export async function completeAuthorization(userId: string, code: string, state: string) {
-  const [entry] = await db.delete(oauthStatesTable).where(and(
-    eq(oauthStatesTable.stateHash, hash(state)), eq(oauthStatesTable.userId, userId),
-    gt(oauthStatesTable.expiresAt, new Date()),
-  )).returning();
-  if (!entry) throw new GmailAuthorizationError("expired", "Gmail authorization expired or was already used. Connect Gmail again.");
-  const client = oauthClient();
-  const { tokens } = await client.getToken({ code, codeVerifier: decrypt(entry.encryptedVerifier, userId) });
-  const granted = new Set((tokens.scope || "").split(" "));
-  if (!gmailScopes.every((s) => granted.has(s))) {
-    throw new GmailAuthorizationError("permissions", "Gmail requires read and draft permissions. Please reconnect and allow both.");
-  }
-  if (!tokens.access_token || !tokens.refresh_token) throw new GmailAuthorizationError("permissions", "Google did not return offline access. Reconnect Gmail and approve access.");
-  client.setCredentials(tokens);
-  const gmail = google.gmail({ version: "v1", auth: client });
-  const { data } = await gmail.users.getProfile({ userId: "me" });
-  if (!data.emailAddress) throw new AppError(502, "Google did not return an account email.");
-  const record = {
-    userId, gmailEmail: data.emailAddress,
-    encryptedAccessToken: encrypt(tokens.access_token, userId),
-    encryptedRefreshToken: encrypt(tokens.refresh_token, userId),
-    tokenExpiry: new Date(tokens.expiry_date ?? Date.now() + 3_600_000),
+  const dependencies: GmailAuthorizationDependencies = {
+    async consumeVerifier(ownerId, requestedState) {
+      const [entry] = await db.delete(oauthStatesTable).where(and(
+        eq(oauthStatesTable.stateHash, hash(requestedState)), eq(oauthStatesTable.userId, ownerId),
+        gt(oauthStatesTable.expiresAt, new Date()),
+      )).returning();
+      return entry ? decrypt(entry.encryptedVerifier, ownerId) : null;
+    },
+    async exchangeCode(authorizationCode, verifier) {
+      const client = oauthClient();
+      const { tokens } = await client.getToken({ code: authorizationCode, codeVerifier: verifier });
+      return tokens;
+    },
+    async getMailboxAddress(tokens: GmailOAuthTokens) {
+      const client = oauthClient();
+      client.setCredentials({
+        access_token: tokens.access_token ?? undefined,
+        refresh_token: tokens.refresh_token ?? undefined,
+        scope: tokens.scope ?? undefined,
+        expiry_date: tokens.expiry_date ?? undefined,
+      });
+      const gmail = google.gmail({ version: "v1", auth: client });
+      const { data } = await gmail.users.getProfile({ userId: "me" });
+      return data.emailAddress || null;
+    },
+    async persistConnection(ownerId, email, tokens) {
+      if (!tokens.access_token || !tokens.refresh_token) {
+        throw new GmailAuthorizationError("permissions", "Google did not grant all Gmail permissions and offline access.");
+      }
+      const record = {
+        userId: ownerId, gmailEmail: email,
+        encryptedAccessToken: encrypt(tokens.access_token, ownerId),
+        encryptedRefreshToken: encrypt(tokens.refresh_token, ownerId),
+        tokenExpiry: new Date(tokens.expiry_date ?? Date.now() + 3_600_000),
+      };
+      await db.transaction(async (tx) => {
+        await tx.insert(gmailConnectionsTable).values(record).onConflictDoUpdate({
+          target: gmailConnectionsTable.userId, set: record,
+        });
+        await tx.update(usersTable).set({ gmailOnboardingCompleted: true }).where(eq(usersTable.id, ownerId));
+      });
+    },
   };
-  await db.transaction(async (tx) => {
-    await tx.insert(gmailConnectionsTable).values(record).onConflictDoUpdate({
-      target: gmailConnectionsTable.userId, set: record,
-    });
-    await tx.update(usersTable).set({ gmailOnboardingCompleted: true }).where(eq(usersTable.id, userId));
-  });
+  await completeGmailAuthorization(userId, code, state, dependencies);
 }
 
 export async function gmailFor(userId: string) {
