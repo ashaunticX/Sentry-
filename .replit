@@ -22,7 +22,7 @@ timeoutMs = 20000
 [userenv]
 
 [userenv.development]
-GOOGLE_REDIRECT_URI_DEVELOPMENT = "https://9252eb42-6e64-418c-9b27-61a4acc8a787-00-1ym5kk0x9d6ig-k72v2dnm.pike.replit.dev/api/gmail/callback"
+GOOGLE_REDIRECT_URI_DEVELOPMENT = "https://9252eb42-6e64-418c-9b27-61a4acc8a787-00-1ym5kk0x9d6ig.pike.replit.dev/api/gmail/callback"
 
 [nix]
 channel = "stable-25_05"
