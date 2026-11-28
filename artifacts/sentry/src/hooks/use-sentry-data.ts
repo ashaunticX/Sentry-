@@ -44,13 +44,24 @@ export function useSession() {
 
 export function useDashboardData() {
   const { mode } = useWorkspace();
-  const q = useGetDashboard({ query: { enabled: mode === "live", queryKey: getGetDashboardQueryKey() } });
+  const q = useGetDashboard({ query: {
+    enabled: mode === "live",
+    queryKey: getGetDashboardQueryKey(),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  } });
   return mode === "demo" ? demo(DEMO_DASHBOARD) : live(q);
 }
 
 export function useEmailsData(params: ListEmailsParams) {
   const { mode } = useWorkspace();
-  const q = useListEmails(params, { query: { enabled: mode === "live", queryKey: getListEmailsQueryKey(params), placeholderData: (prev) => prev } });
+  const q = useListEmails(params, { query: {
+    enabled: mode === "live",
+    queryKey: getListEmailsQueryKey(params),
+    placeholderData: (prev) => prev,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  } });
   return mode === "demo" ? demo(demoListEmails(params)) : live(q);
 }
 

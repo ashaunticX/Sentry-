@@ -25,7 +25,7 @@ import { OnboardingGuard } from "@/components/sentry/onboarding-guard";
 import { SignInPage, SignUpPage } from "@/pages/auth";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 20_000, retry: 1 } },
+  defaultOptions: { queries: { refetchOnWindowFocus: true, staleTime: 20_000, retry: 1 } },
 });
 
 const clerkPubKey = publishableKeyFromHost(
